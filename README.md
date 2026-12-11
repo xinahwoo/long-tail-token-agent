@@ -2,6 +2,9 @@
 
 Built for the **Long Tail: AI Agents with CoinGecko Data** hackathon (Superteam Earn, AI Agents track).
 
+**Project page:** https://xinahwoo.github.io/long-tail-token-agent/
+**Demo video:** https://www.youtube.com/watch?v=OCcWIDzzKSA
+
 Paste a Solana mint address and the agent produces an evidence-linked risk
 report: mint/freeze authority and holder concentration from Solana on-chain
 data, plus price, market cap, FDV, volume and DEX pool liquidity from
@@ -114,8 +117,11 @@ agent/solana.py         read-only Solana JSON-RPC client
 agent/risk.py           pure risk-scoring logic (unit-tested)
 agent/analyze.py        orchestration + labelled sample fixture
 static/                 vanilla JS web UI
+docs/index.html         static judge-facing landing page (GitHub Pages)
+Dockerfile              containerized local runner
 tests/test_risk.py      unit tests for risk scoring and validation
 tests/test_coingecko.py unit tests for CoinGecko plan/host/header/parsing (mocked)
+tests/test_solana.py    unit tests for Solana RPC parsing and URL redaction
 DEMO_SCRIPT.md          3-minute demo walkthrough
 SUBMISSION_DRAFT.md     Superteam submission copy (draft)
 ```
