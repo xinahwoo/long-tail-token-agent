@@ -1,6 +1,7 @@
 # 3-Minute Demo Script — Solana Token Due-Diligence Agent
 
-Setup before recording: `COINGECKO_API_KEY=... python3 app.py`, open
+Setup before recording: `COINGECKO_PRO_API_KEY=... python3 app.py` (or
+`COINGECKO_DEMO_API_KEY=... python3 app.py` for a Demo key), open
 http://127.0.0.1:8765. Have the USDC mint ready to paste. If no key yet,
 record in degraded mode and say so on camera (honesty is part of the pitch).
 

@@ -11,10 +11,15 @@ CoinGecko market data with on-chain mint/freeze authority and holder
 concentration — every figure sourced and timestamped, no buy/sell advice.
 
 ## What it does
-- Market data via CoinGecko API (`/coins/solana/contract/{mint}`): price,
-  market cap, FDV, 24h volume and price change. Without a key it degrades
-  transparently to GeckoTerminal public endpoints (labelled in UI), and a
-  sample mode provides labelled fixture data for offline demos.
+- Market data via CoinGecko Analyst/Pro API (`https://pro-api.coingecko.com/api/v3`,
+  header `x-cg-pro-api-key`) combining core `/coins/solana/contract/{mint}`
+  (price, market cap, FDV, 24h volume and price change) with CoinGecko onchain
+  `/onchain/networks/solana/tokens/{mint}` and `/pools` endpoints for DEX
+  liquidity and long-tail tokens. Also supports an optional Demo key
+  (`COINGECKO_DEMO_API_KEY` -> `api.coingecko.com`, `x-cg-demo-api-key`),
+  degrades transparently to GeckoTerminal public endpoints (labelled in UI)
+  when no key is set, and offers a sample mode with labelled fixture data for
+  offline demos.
 - Solana ground truth via read-only JSON-RPC: `getAccountInfo` (mint/freeze
   authority, decimals), `getTokenSupply`, `getTokenLargestAccounts`
   (top-1/5/10 concentration, with pool/vault caveat shown).
@@ -40,11 +45,15 @@ no transaction signing.
 - Live demo: [optional URL]
 
 ## AI disclosure
-Built with AI assistance (code, research, drafting) under human review;
-the submitter reviewed the code and ran the tests. Scoring rules are fully
-documented in the README for auditability.
+Built with AI assistance (code, research, and drafting) under human direction.
+Scoring rules are fully documented in the README for auditability.
+
+Pre-submission checklist (complete before submitting):
+- [ ] Human submitter has reviewed the code and documentation
+- [ ] Human submitter has run the full unit test suite and local smoke check
+- [ ] Live demo verified with the hackathon Analyst/Pro API key
 
 ## Roadmap
 Token-2022 extension checks, LP lock/burn verification, holder labelling
-(pool/vault exclusion), watchlist + alerting, CoinGecko onchain pool
-analytics with an Analyst plan key.
+(pool/vault exclusion), watchlist + alerting, historical OHLCV and multi-pool
+anomaly analytics.

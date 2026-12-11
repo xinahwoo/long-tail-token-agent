@@ -13,20 +13,34 @@ buy/sell recommendations, holds no keys, and signs no transactions.**
 
 ## How CoinGecko data is used (core integration)
 
-- With `COINGECKO_API_KEY` set, the backend calls the CoinGecko API
-  `GET /api/v3/coins/solana/contract/{mint}` (key sent via the
-  `x-cg-demo-api-key` header, read from the environment only — never
-  hard-coded, logged, or returned to the browser) for price, market cap,
-  FDV, 24h volume and 24h price change.
-- **Degraded mode (no key):** the agent falls back to the public
-  GeckoTerminal API (CoinGecko's DEX aggregator):
-  `GET /api/v2/networks/solana/tokens/{mint}` and `.../pools` for price,
-  FDV/market cap, volume, and per-pool reserves (summed as DEX liquidity).
-  The UI and API response label this mode and its limitations clearly.
-  No data is fabricated; missing fields stay `null` and are reported under
-  "Could not verify".
-- A clearly labelled **sample mode** (`/api/analyze?sample=1`) returns
-  fixture data for offline demos; it is marked SAMPLE everywhere.
+Environment variables are resolved in order (keys are read from the environment only — never hard-coded, logged, or returned to the browser):
+
+1. **`COINGECKO_PRO_API_KEY` (Analyst/Pro plan — recommended for hackathon):**
+   Calls `https://pro-api.coingecko.com/api/v3` with the `x-cg-pro-api-key`
+   header:
+   - `GET /coins/solana/contract/{mint}` for core aggregated price, market cap,
+     FDV, 24h volume, and 24h price change.
+   - `GET /onchain/networks/solana/tokens/{mint}?include=top_pools` and
+     `GET /onchain/networks/solana/tokens/{mint}/pools` for onchain token
+     metrics, DEX pool liquidity, per-pool reserves, and long-tail tokens not
+     yet listed in `/coins`.
+2. **`COINGECKO_DEMO_API_KEY` (Demo plan, optional):**
+   Calls `https://api.coingecko.com/api/v3` with the `x-cg-demo-api-key`
+   header using the same core + onchain token endpoints (calling `/pools`
+   if `top_pools` are not returned in `included`).
+3. **`COINGECKO_API_KEY` (legacy compatibility):**
+   Honored when neither explicit variable above is set. Defaults to Demo
+   unless `COINGECKO_API_PLAN=pro` or `COINGECKO_API_PLAN=analyst` is also set
+   (which routes to `pro-api.coingecko.com` with `x-cg-pro-api-key`).
+4. **Degraded mode (no key configured):**
+   Falls back to the public GeckoTerminal API (CoinGecko's DEX aggregator):
+   `GET https://api.geckoterminal.com/api/v2/networks/solana/tokens/{mint}` and
+   `.../pools` for price, FDV/market cap, volume, and per-pool reserves (summed
+   as DEX liquidity). The UI and API response label this mode and its
+   limitations clearly. No data is fabricated; missing fields stay `null` and
+   are reported under "Could not verify".
+5. A clearly labelled **sample mode** (`/api/analyze?sample=1`) returns
+   fixture data for offline demos; it is marked SAMPLE everywhere.
 
 ## How Solana data is used
 
@@ -65,9 +79,10 @@ Requires Python 3.10+. No third-party dependencies (standard library only).
 
 ```bash
 cd long-tail-token-agent
-python3 app.py                 # http://127.0.0.1:8765  (degraded mode)
-COINGECKO_API_KEY=your_key python3 app.py   # full CoinGecko mode
-PORT=9000 python3 app.py       # custom port
+python3 app.py                                      # http://127.0.0.1:8765  (degraded mode)
+COINGECKO_PRO_API_KEY=your_key python3 app.py       # Analyst/Pro mode (pro-api.coingecko.com)
+COINGECKO_DEMO_API_KEY=your_key python3 app.py      # Demo mode (api.coingecko.com)
+PORT=9000 python3 app.py                            # custom port
 ```
 
 API:
@@ -87,19 +102,20 @@ python3 -m unittest discover -s tests -v
 Docker (optional):
 
 ```bash
-docker build -t token-agent . && docker run --rm -p 8765:8765 -e COINGECKO_API_KEY token-agent
+docker build -t token-agent . && docker run --rm -p 8765:8765 -e COINGECKO_PRO_API_KEY token-agent
 ```
 
 ## Project layout
 
 ```
 app.py                  stdlib HTTP server + JSON API
-agent/coingecko.py      CoinGecko API + GeckoTerminal degraded fallback
+agent/coingecko.py      CoinGecko Pro/Demo API + GeckoTerminal degraded fallback
 agent/solana.py         read-only Solana JSON-RPC client
 agent/risk.py           pure risk-scoring logic (unit-tested)
 agent/analyze.py        orchestration + labelled sample fixture
 static/                 vanilla JS web UI
-tests/test_risk.py      unit tests
+tests/test_risk.py      unit tests for risk scoring and validation
+tests/test_coingecko.py unit tests for CoinGecko plan/host/header/parsing (mocked)
 DEMO_SCRIPT.md          3-minute demo walkthrough
 SUBMISSION_DRAFT.md     Superteam submission copy (draft)
 ```
@@ -114,12 +130,13 @@ SUBMISSION_DRAFT.md     Superteam submission copy (draft)
   lists concentration under "Could not verify" with the reason.
 - Public Solana RPC and keyless GeckoTerminal endpoints are rate-limited
   (GeckoTerminal keyless ≈5 calls/min per current CoinGecko docs); a
-  CoinGecko Demo key raises this to ~100 calls/min and also unlocks the
-  `/onchain/...` endpoints with the same key.
+  CoinGecko Demo or Analyst/Pro key raises rate limits and accesses the
+  authenticated `/onchain/...` token/pool endpoints on CoinGecko directly.
 - Concentration uses largest *token accounts*, which include pool/vault
   accounts; it is an upper bound, not a verified holder list.
-- Liquidity in degraded mode sums reserves of the top pools returned by
-  GeckoTerminal; it is not total market liquidity.
+- When `total_reserve_in_usd` is absent, liquidity sums reserves of the top
+  pools returned by CoinGecko onchain / GeckoTerminal; it is not total market
+  liquidity.
 - The rule set is a heuristic screen, not a security audit. A Low grade is
   not a safety guarantee; contract-level risks (transfer hooks, tax logic,
   upgrade authority of related programs) are out of scope.
@@ -128,7 +145,11 @@ SUBMISSION_DRAFT.md     Superteam submission copy (draft)
 
 ## AI collaboration disclosure
 
-This project was built with AI assistance (code generation, research and
-drafting) under human review. The human submitter reviewed the code, ran the
-tests, and is responsible for the submission. Risk rules and thresholds are
-documented above so judges can audit the logic without trusting the model.
+This project was built with AI assistance (code generation, research, and
+drafting) under human direction. Risk rules and thresholds are documented above
+so judges can audit the logic without trusting the model.
+
+Pre-submission checklist for the human submitter:
+- [ ] Review all code changes, configuration, and documentation
+- [ ] Run the full unit test suite (`python3 -m unittest discover -s tests -v`)
+- [ ] Verify live runs with your CoinGecko Analyst/Pro key before recording/submitting
