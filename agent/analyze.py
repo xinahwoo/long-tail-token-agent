@@ -11,6 +11,15 @@ DISCLAIMER = (
     "buy/sell recommendation. Verify every figure at its source before acting."
 )
 
+_MARKET_FIELD_LABELS = (
+    ("price_usd", "Price (price_usd)"),
+    ("market_cap_usd", "Market cap (market_cap_usd)"),
+    ("fdv_usd", "FDV (fdv_usd)"),
+    ("volume_24h_usd", "24h volume (volume_24h_usd)"),
+    ("price_change_24h_pct", "24h price change (price_change_24h_pct)"),
+    ("liquidity_usd", "DEX pool liquidity"),
+)
+
 
 def analyze(mint: str) -> dict:
     mint = mint.strip()
@@ -24,7 +33,7 @@ def analyze(mint: str) -> dict:
     try:
         onchain = solana.fetch_mint_info(mint)
     except Exception as exc:  # RPC down / not a mint / rate limited
-        errors.append(f"Solana RPC: {exc}")
+        errors.append(f"Solana RPC: {solana.redact_text(str(exc))}")
         unverifiable += [
             "Mint/freeze authority (Solana RPC unavailable or account not a mint)",
             "Holder concentration (Solana RPC unavailable)",
@@ -48,10 +57,16 @@ def analyze(mint: str) -> dict:
             unverifiable.append(
                 "Holder concentration: " + (onchain.get("concentration_error") or "supply/largest accounts unavailable")
             )
-    if market and market.get("liquidity_usd") is None:
-        unverifiable.append("DEX pool liquidity (not in market-data response)")
+    if market:
+        for field, label in _MARKET_FIELD_LABELS:
+            if market.get(field) is None:
+                unverifiable.append(f"{label} (not in market-data response)")
     if market and market.get("degraded"):
         unverifiable.append("CoinGecko aggregated market data (no API key; GeckoTerminal fallback used)")
+    elif market and market.get("core_listed") is False:
+        unverifiable.append(
+            "CoinGecko core /coins listing (token not listed in /coins; CoinGecko onchain DEX data used)"
+        )
 
     report = score_token(
         mint_authority=onchain["mint_authority"] if onchain else None,
@@ -104,6 +119,7 @@ def sample_report() -> dict:
             "market_cap_usd": 1_200_000, "fdv_usd": 9_600_000,
             "volume_24h_usd": 210_000, "price_change_24h_pct": 64.0,
             "liquidity_usd": 38_000, "pools": [],
+            "plan": "sample",
             "source": "SAMPLE FIXTURE (not live data)",
             "fetched_at": datetime.now(timezone.utc).isoformat(),
             "degraded": True,
