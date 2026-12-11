@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solana Token Due-Diligence Agent</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Solana Token Due-Diligence Agent</h1>
+  <p class="sub">Paste a Solana mint address. The agent checks mint/freeze authority and
+  holder concentration on-chain, plus price, liquidity and volume from CoinGecko data,
+  then returns an evidence-linked risk grade. <strong>Not financial advice.</strong></p>
+  <p id="mode" class="mode"></p>
+  <form id="form">
+    <input id="mint" placeholder="Solana mint address, e.g. EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v (USDC)" autocomplete="off" spellcheck="false">
+    <button type="submit">Analyze</button>
+    <button type="button" id="sample">Sample report</button>
+  </form>
+  <div id="examples">
+    Examples:
+    <button data-mint="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v">USDC</button>
+    <button data-mint="So11111111111111111111111111111111111111112">Wrapped SOL</button>
+    <button data-mint="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button>
+  </div>
+  <section id="out"></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
