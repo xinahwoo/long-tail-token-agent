@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solana Token Due-Diligence Agent — CoinGecko + Solana Risk Screen</title>
+  <meta name="description" content="Evidence-linked 0–100 Solana token risk report combining CoinGecko market and DEX liquidity data with read-only Solana on-chain authority and concentration checks.">
+  <meta property="og:title" content="Solana Token Due-Diligence Agent">
+  <meta property="og:description" content="Paste a Solana mint address; get an evidence-linked 0–100 risk report with sourced CoinGecko market data and read-only Solana RPC checks.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://xinahwoo.github.io/long-tail-token-agent/">
+  <link rel="canonical" href="https://xinahwoo.github.io/long-tail-token-agent/">
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0d1424;
+      --surface-alt: #111a2e;
+      --surface-code: #09101e;
+      --border: #22304f;
+      --border-strong: #31446e;
+      --text: #edf2fb;
+      --muted: #9fb0cc;
+      --sol-purple: #9945FF;
+      --sol-teal: #14F195;
+      --cg-green: #8DC63F;
+      --low: #4ade80;
+      --moderate: #facc15;
+      --high: #fb923c;
+      --critical: #f87171;
+      --unknown: #94a3b8;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --max-w: 1080px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 75% 42% at 15% -5%, rgba(153, 69, 255, 0.14), transparent 65%),
+        radial-gradient(ellipse 60% 36% at 85% 4%, rgba(20, 241, 149, 0.10), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 50% 95%, rgba(141, 198, 63, 0.06), transparent 65%);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--sol-teal);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--sol-teal);
+      outline-offset: 3px;
+    }
+
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    code {
+      background: rgba(17, 26, 46, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.12em 0.42em;
+      font-size: 0.87em;
+      color: #d7e7ff;
+      word-break: break-word;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--sol-teal);
+      color: #051018;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 0 0 8px 0;
+      z-index: 100;
+    }
+
+    .skip-link:focus {
+      left: 12px;
+      top: 12px;
+    }
+
+    .wrap {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header & Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 11, 20, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+      padding: 10px 0;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .brand:hover {
+      text-decoration: none;
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--sol-purple), var(--sol-teal) 58%, var(--cg-green));
+      box-shadow: 0 0 12px rgba(20, 241, 149, 0.5);
+      flex-shrink: 0;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    nav a {
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    nav a:hover {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      font-size: 0.92rem;
+      border: 1px solid var(--border-strong);
+      transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn:hover {
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--sol-teal), var(--cg-green));
+      color: #061018;
+      border-color: transparent;
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--sol-teal);
+      background: #16233d;
+    }
+
+    .btn-nav {
+      padding: 7px 13px;
+      font-size: 0.84rem;
+    }
+
+    /* Sections */
+    main[id], section[id] {
+      scroll-margin-top: 78px;
+    }
+
+    main {
+      padding-bottom: 56px;
+    }
+
+    section {
+      padding: 44px 0;
+      border-bottom: 1px solid rgba(34, 48, 79, 0.55);
+    }
+
+    section:last-of-type {
+      border-bottom: none;
+    }
+
+    .section-head {
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #d7e7ff;
+      background: rgba(17, 26, 46, 0.92);
+      border: 1px solid var(--border-strong);
+      margin-bottom: 14px;
+    }
+
+    .eyebrow-accent {
+      color: var(--cg-green);
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 4.5vw, 3rem);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: clamp(1.38rem, 2.5vw, 1.75rem);
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      line-height: 1.35;
+    }
+
+    .lead {
+      font-size: clamp(1.02rem, 1.8vw, 1.18rem);
+      color: var(--muted);
+      max-width: 72ch;
+      margin: 0;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      margin: 0;
+      max-width: 68ch;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 54px 0 44px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 24px 0 22px;
+    }
+
+    .notice-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(17, 26, 46, 0.85);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--cg-green);
+      font-size: 0.88rem;
+      color: #d9e4f7;
+    }
+
+    .notice-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #061018;
+      background: var(--cg-green);
+      padding: 2px 8px;
+      border-radius: 5px;
+    }
+
+    /* Video Embed */
+    .video-shell {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .video-ratio {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #04070e;
+    }
+
+    .video-ratio iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .video-caption {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 4px 2px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* Grids & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card-alt {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    .card p + p {
+      margin-top: 10px;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #061018;
+      background: linear-gradient(135deg, var(--sol-teal), var(--cg-green));
+      margin-bottom: 12px;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .pill-cg {
+      background: rgba(141, 198, 63, 0.14);
+      color: var(--cg-green);
+      border: 1px solid rgba(141, 198, 63, 0.35);
+    }
+
+    .pill-sol {
+      background: rgba(153, 69, 255, 0.16);
+      color: #c9a3ff;
+      border: 1px solid rgba(153, 69, 255, 0.38);
+    }
+
+    .pill-warn {
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--moderate);
+      border: 1px solid rgba(250, 204, 21, 0.38);
+    }
+
+    .pill-critical {
+      background: rgba(248, 113, 113, 0.14);
+      color: var(--critical);
+      border: 1px solid rgba(248, 113, 113, 0.42);
+    }
+
+    .list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .list li {
+      margin-bottom: 7px;
+    }
+
+    .list li:last-child {
+      margin-bottom: 0;
+    }
+
+    .list strong {
+      color: var(--text);
+    }
+
+    /* Security Callout */
+    .readonly-strip {
+      margin-top: 18px;
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      background: rgba(20, 241, 149, 0.07);
+      border: 1px solid rgba(20, 241, 149, 0.32);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    .readonly-strip strong {
+      color: var(--sol-teal);
+    }
+
+    /* Risk Example Layout */
+    .risk-layout {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .sample-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .sample-score-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .sample-grade {
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--critical);
+      letter-spacing: -0.02em;
+    }
+
+    .sample-score {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .sample-meta {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .flags-list {
+      display: grid;
+      gap: 9px;
+    }
+
+    .flag-item {
+      background: var(--surface-code);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--high);
+      border-radius: 8px;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .flag-item.sev-medium {
+      border-left-color: var(--moderate);
+    }
+
+    .flag-item > div:first-child {
+      min-width: 0;
+    }
+
+    .flag-title {
+      font-size: 0.89rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .flag-ev {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .flag-pts {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--critical);
+      white-space: nowrap;
+      padding-top: 1px;
+    }
+
+    .unverifiable-box {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(250, 204, 21, 0.08);
+      border: 1px solid rgba(250, 204, 21, 0.3);
+      font-size: 0.83rem;
+      color: #fde68a;
+    }
+
+    .grade-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(34, 48, 79, 0.65);
+      font-size: 0.9rem;
+    }
+
+    .grade-row:last-child {
+      border-bottom: none;
+    }
+
+    .g-low { color: var(--low); font-weight: 700; }
+    .g-mod { color: var(--moderate); font-weight: 700; }
+    .g-high { color: var(--high); font-weight: 700; }
+    .g-crit { color: var(--critical); font-weight: 700; }
+    .g-unk { color: var(--unknown); font-weight: 700; }
+
+    /* Tech & Roadmap */
+    .tech-metric {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .roadmap-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .roadmap-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+    }
+
+    .roadmap-item h3 {
+      font-size: 0.96rem;
+      color: var(--text);
+    }
+
+    .roadmap-item p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: rgba(9, 14, 26, 0.9);
+      padding: 32px 0 42px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .footer-note {
+      margin: 14px 0 0;
+      font-size: 0.82rem;
+      color: #8295b5;
+      max-width: 78ch;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .risk-layout,
+      .grid-3,
+      .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .risk-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .nav-links {
+        display: none;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .grid-2,
+      .grid-3,
+      .grid-4 {
+        grid-template-columns: 1fr;
+      }
+      .hero {
+        padding: 36px 0 32px;
+      }
+      section {
+        padding: 32px 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .btn {
+        transition: none;
+      }
+      .btn:hover {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header>
+    <div class="wrap nav-bar">
+      <a class="brand" href="#top">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Solana Token Due-Diligence Agent</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <div class="nav-links">
+          <a href="#demo">Demo</a>
+          <a href="#how-it-works">How It Works</a>
+          <a href="#coingecko">CoinGecko</a>
+          <a href="#solana">Solana</a>
+          <a href="#risk-example">Risk Score</a>
+          <a href="#roadmap">Roadmap</a>
+        </div>
+        <a class="btn btn-secondary btn-nav" href="https://github.com/xinahwoo/long-tail-token-agent" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- Hero -->
+    <section id="top" class="hero">
+      <div class="wrap">
+        <div class="eyebrow">
+          <span>Long Tail Hackathon</span>
+          <span aria-hidden="true">·</span>
+          <span class="eyebrow-accent">AI Agents with CoinGecko Data</span>
+        </div>
+        <h1>Solana Token Due-Diligence Agent</h1>
+        <p class="lead">
+          Paste a Solana mint address to produce an evidence-linked 0–100 risk report combining CoinGecko market and DEX pool liquidity data with read-only Solana on-chain authority and concentration checks — every figure sourced and timestamped.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#demo">Watch 3-Min Demo</a>
+          <a class="btn btn-secondary" href="https://github.com/xinahwoo/long-tail-token-agent" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
+        </div>
+        <div class="notice-banner" role="note">
+          <span class="notice-tag">Due-Diligence Only</span>
+          <span>Static judge overview page. Not financial advice, never gives buy/sell recommendations, holds no keys, and never embeds browser API keys.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Demo Video -->
+    <section id="demo">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Demo Walkthrough</h2>
+          <p class="section-sub">End-to-end walkthrough of live token screening, CoinGecko market + pool integration, Solana authority checks, and honest error reporting.</p>
+        </div>
+        <div class="video-shell">
+          <div class="video-ratio">
+            <iframe
+              src="https://www.youtube.com/embed/OCcWIDzzKSA"
+              title="Solana Token Due-Diligence Agent demo video"
+              loading="lazy"
+              referrerpolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <div class="video-caption">
+            <span>Recorded walkthrough (YouTube embed)</span>
+            <a href="https://www.youtube.com/watch?v=OCcWIDzzKSA" target="_blank" rel="noopener noreferrer">Open video on YouTube &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem -->
+    <section id="problem">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>The Problem</h2>
+          <p class="section-sub">Long-tail Solana tokens fail for structural reasons that single-source tools miss.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Fragmented Signals</h3>
+            <p>Block explorers show mint and freeze authorities without DEX liquidity depth or FDV overhang. Price trackers show charts without on-chain authority or supply concentration checks.</p>
+          </article>
+          <article class="card">
+            <h3>Combined Risk Blind Spots</h3>
+            <p>Thin liquidity + active mint authority + concentrated top accounts creates a fundamentally different exit risk than any individual metric reveals on its own.</p>
+          </article>
+          <article class="card">
+            <h3>Silent Failures &amp; Guesswork</h3>
+            <p>Opaque scoring tools either fabricate missing numbers or default to low-risk ratings when an RPC or market endpoint rate-limits. Judges and users need verifiable evidence.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>How It Works</h2>
+          <p class="section-sub">Three deterministic steps from mint address to auditable report.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <div class="step-num">1</div>
+            <h3>Paste Mint Address</h3>
+            <p>Validates a base58 Solana mint (32–44 characters) through the local vanilla JS UI or JSON endpoint <code>/api/analyze?mint=...</code>.</p>
+          </article>
+          <article class="card">
+            <div class="step-num">2</div>
+            <h3>CoinGecko + Solana RPC</h3>
+            <p>Queries CoinGecko core/onchain market &amp; pool liquidity alongside read-only Solana JSON-RPC mint/freeze authority, supply, and largest-account data.</p>
+          </article>
+          <article class="card">
+            <div class="step-num">3</div>
+            <h3>Transparent 0–100 Score</h3>
+            <p>Pure rule engine in <code>agent/risk.py</code> and orchestration in <code>agent/analyze.py</code> output named red flags, exact triggering evidence, UTC timestamps, and an explicit <em>Could not verify</em> list.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CoinGecko Integration -->
+    <section id="coingecko">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Role of the CoinGecko API</h2>
+          <p class="section-sub">Market context turns raw on-chain facts into an actionable risk judgment. Risk scoring consumes CoinGecko fields directly.</p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <span class="pill pill-cg">Analyst / Pro Core + Onchain</span>
+            <h3>Primary Integration (<code>COINGECKO_PRO_API_KEY</code>)</h3>
+            <ul class="list">
+              <li>Calls <code>pro-api.coingecko.com/api/v3</code> using server-side header <code>x-cg-pro-api-key</code>.</li>
+              <li><strong>Core contract data:</strong> <code>GET /coins/solana/contract/{mint}</code> for price, market cap, FDV, 24h volume, and 24h price change.</li>
+              <li><strong>Onchain token &amp; pools:</strong> <code>GET /onchain/networks/solana/tokens/{mint}?include=top_pools</code> and <code>/pools</code> for DEX liquidity, per-pool reserves, and long-tail tokens unlisted in <code>/coins</code>.</li>
+              <li><strong>Scored directly:</strong> liquidity tiers (&lt;$10k / &lt;$50k / &lt;$250k), 24h volume &gt; 5&times; liquidity, FDV &gt; 5&times; market cap, and |24h price move| &gt; 50%.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <span class="pill pill-warn">Demo &amp; Degraded Modes Labelled</span>
+            <h3>Transparent Fallbacks &amp; Key Hygiene</h3>
+            <ul class="list">
+              <li><strong>Demo plan (<code>COINGECKO_DEMO_API_KEY</code>):</strong> Routes to <code>api.coingecko.com/api/v3</code> with <code>x-cg-demo-api-key</code> using the same core and onchain endpoints.</li>
+              <li><strong>Degraded mode (no key):</strong> Falls back to CoinGecko's public GeckoTerminal API (<code>api.geckoterminal.com/api/v2</code>) and labels the mode and rate/coverage limits clearly in the UI and JSON response.</li>
+              <li><strong>Sample mode (<code>?sample=1</code>):</strong> Uses fixture data marked <code>SAMPLE</code> everywhere for offline demos.</li>
+              <li><strong>Zero browser exposure:</strong> Keys are read from server environment variables only—never hard-coded, logged, or returned to clients.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Solana Integration -->
+    <section id="solana">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>How It Uses Solana</h2>
+          <p class="section-sub">Read-only JSON-RPC checks against mainnet (customizable via <code>SOLANA_RPC_URL</code>, with credentials/query paths redacted from outputs and errors).</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <span class="pill pill-sol">Authorities</span>
+            <h3><code>getAccountInfo</code></h3>
+            <p>Uses <code>jsonParsed</code> encoding to verify active <code>mintAuthority</code> (inflation risk, +25 pts), <code>freezeAuthority</code> (account freeze risk, +20 pts), and token decimals.</p>
+          </article>
+          <article class="card">
+            <span class="pill pill-sol">Total Supply</span>
+            <h3><code>getTokenSupply</code></h3>
+            <p>Fetches authoritative total supply in UI units as the denominator for top-account concentration shares.</p>
+          </article>
+          <article class="card">
+            <span class="pill pill-sol">Concentration</span>
+            <h3><code>getTokenLargestAccounts</code></h3>
+            <p>Computes top-1, top-5, and top-10 concentration shares. Caveated in the UI as an upper bound (accounts may include DEX pools/vaults), and listed under <em>Could not verify</em> if a public RPC disables it.</p>
+          </article>
+        </div>
+        <div class="readonly-strip">
+          <span><strong>Strict Read-Only Guarantee:</strong> No wallet connection, no private keys, and no transaction signing anywhere in the stack.</span>
+          <span>RPC URL secrets automatically redacted</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Risk Score Example & Honesty Features -->
+    <section id="risk-example">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Risk Score Example &amp; Honesty Guarantees</h2>
+          <p class="section-sub">Every point is backed by a named red flag and its exact triggering evidence. Missing data stays explicit.</p>
+        </div>
+        <div class="risk-layout">
+          <article class="card-alt">
+            <span class="pill pill-critical">SAMPLE FIXTURE — ILLUSTRATIVE ONLY, NOT LIVE DATA</span>
+            <div class="sample-header">
+              <div>
+                <h3>Sample Token (<code>SAMPLE</code>)</h3>
+                <div class="sample-meta">Mint: <code>SAMPLE1111111111111111111111111111111111</code> · Generated by <code>sample_report()</code></div>
+              </div>
+              <div class="sample-score-wrap">
+                <span class="sample-grade">Critical</span>
+                <span class="sample-score">81 / 100</span>
+              </div>
+            </div>
+
+            <div class="flags-list">
+              <div class="flag-item">
+                <div>
+                  <div class="flag-title">Mint authority active — supply can be inflated</div>
+                  <div class="flag-ev"><code>mintAuthority=SampleAuthority1111111111111111111111111</code></div>
+                </div>
+                <div class="flag-pts">+25</div>
+              </div>
+              <div class="flag-item">
+                <div>
+                  <div class="flag-title">Top-1 token account &gt; 30% of supply (upper bound)</div>
+                  <div class="flag-ev"><code>top1_share=42.0%</code></div>
+                </div>
+                <div class="flag-pts">+15</div>
+              </div>
+              <div class="flag-item sev-medium">
+                <div>
+                  <div class="flag-title">Top-10 token accounts &gt; 60% of supply (upper bound)</div>
+                  <div class="flag-ev"><code>top10_share=79.0%</code></div>
+                </div>
+                <div class="flag-pts">+8</div>
+              </div>
+              <div class="flag-item">
+                <div>
+                  <div class="flag-title">DEX liquidity under $50k — high slippage risk</div>
+                  <div class="flag-ev"><code>liquidity_usd=$38,000</code></div>
+                </div>
+                <div class="flag-pts">+12</div>
+              </div>
+              <div class="flag-item sev-medium">
+                <div>
+                  <div class="flag-title">24h volume &gt; 5&times; liquidity — churn / wash heuristic</div>
+                  <div class="flag-ev"><code>volume/liquidity=5.5x</code></div>
+                </div>
+                <div class="flag-pts">+8</div>
+              </div>
+              <div class="flag-item sev-medium">
+                <div>
+                  <div class="flag-title">FDV &gt; 5&times; market cap — unlock/inflation overhang</div>
+                  <div class="flag-ev"><code>fdv/mcap=8.0x</code></div>
+                </div>
+                <div class="flag-pts">+8</div>
+              </div>
+              <div class="flag-item sev-medium">
+                <div>
+                  <div class="flag-title">24h price change &gt; 50% — extreme volatility</div>
+                  <div class="flag-ev"><code>price_change_24h=+64.0%</code></div>
+                </div>
+                <div class="flag-pts">+5</div>
+              </div>
+            </div>
+
+            <div class="unverifiable-box">
+              <strong>Could not verify:</strong> <code>SAMPLE MODE: all figures are fixture data, not live.</code>
+            </div>
+          </article>
+
+          <div style="display:grid;gap:18px;">
+            <article class="card">
+              <h3>Honesty-First Safeguards</h3>
+              <ul class="list">
+                <li><strong>Explicit "Could not verify":</strong> Missing CoinGecko fields, unlisted <code>/coins</code> tokens, or rate-limited <code>getTokenLargestAccounts</code> calls are itemized rather than guessed or scored as safe.</li>
+                <li><strong><code>Unknown</code> on total failure:</strong> When both Solana RPC and market data fail, the grade becomes <code>Unknown</code> instead of a false <code>Low</code>.</li>
+                <li><strong>Heuristic screen, not an audit:</strong> A <code>Low</code> grade is never a safety guarantee; no buy/sell advice is ever generated.</li>
+              </ul>
+            </article>
+
+            <article class="card">
+              <h3>Risk Grade Scale</h3>
+              <div class="grade-row">
+                <span class="g-low">Low</span>
+                <span>Score &lt; 20</span>
+              </div>
+              <div class="grade-row">
+                <span class="g-mod">Moderate</span>
+                <span>Score 20 – 44</span>
+              </div>
+              <div class="grade-row">
+                <span class="g-high">High</span>
+                <span>Score 45 – 69</span>
+              </div>
+              <div class="grade-row">
+                <span class="g-crit">Critical</span>
+                <span>Score 70 – 100</span>
+              </div>
+              <div class="grade-row">
+                <span class="g-unk">Unknown</span>
+                <span>No data sources responded</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture & Tech -->
+    <section id="tech">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Architecture &amp; Stack</h2>
+          <p class="section-sub">Minimal, inspectable codebase with zero third-party runtime packages.</p>
+        </div>
+        <div class="grid-4">
+          <article class="card">
+            <div class="tech-metric">Python Stdlib</div>
+            <p>Python 3.10+ HTTP server and clients in <code>app.py</code> and <code>agent/</code> with zero external pip dependencies.</p>
+          </article>
+          <article class="card">
+            <div class="tech-metric">Vanilla JS UI</div>
+            <p>Lightweight browser frontend in <code>static/</code> displaying evidence tables, mode banners, and source timestamps.</p>
+          </article>
+          <article class="card">
+            <div class="tech-metric">45 Unit Tests</div>
+            <p><code>unittest</code> suite covering risk rules, CoinGecko plan/header routing, parsing, and RPC URL redaction.</p>
+          </article>
+          <article class="card">
+            <div class="tech-metric">Dockerfile</div>
+            <p>Containerized Python 3.10+ setup ready for local runs with environment-injected API keys.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Roadmap -->
+    <section id="roadmap">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Roadmap</h2>
+          <p class="section-sub">Planned next checks building on the same transparent evidence model.</p>
+        </div>
+        <div class="roadmap-list">
+          <article class="roadmap-item">
+            <h3>Token-2022 Extensions</h3>
+            <p>Detect transfer fees, permanent delegates, non-transferable flags, and transfer hooks.</p>
+          </article>
+          <article class="roadmap-item">
+            <h3>LP Lock &amp; Burn Checks</h3>
+            <p>Inspect liquidity pool LP token burn/lock state to distinguish removable liquidity.</p>
+          </article>
+          <article class="roadmap-item">
+            <h3>Holder Labelling</h3>
+            <p>Exclude known DEX pools, vaults, and burn addresses from concentration bounds.</p>
+          </article>
+          <article class="roadmap-item">
+            <h3>Watchlist &amp; Alerting</h3>
+            <p>Track authority changes, liquidity drops, and concentration shifts over time.</p>
+          </article>
+          <article class="roadmap-item">
+            <h3>OHLCV &amp; Multi-Pool Analytics</h3>
+            <p>Detect cross-pool price divergence and historical volume/liquidity anomalies via CoinGecko.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Disclosure -->
+    <section id="disclosure">
+      <div class="wrap">
+        <div class="card">
+          <h2>AI Collaboration Disclosure</h2>
+          <p>
+            This project was built with AI assistance (code generation, research, and documentation drafting) under human direction. All scoring weights, thresholds, and grade boundaries are deterministic Python rules in <code>agent/risk.py</code> and fully documented in <a href="https://github.com/xinahwoo/long-tail-token-agent#risk-scoring" target="_blank" rel="noopener noreferrer">README.md</a> so judges can audit every point without trusting an AI model.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-inner">
+        <div>
+          <strong style="color:var(--text);">Solana Token Due-Diligence Agent</strong>
+          <div style="margin-top:4px;">Built for Long Tail: AI Agents with CoinGecko Data</div>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/xinahwoo/long-tail-token-agent" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+          <a href="https://www.youtube.com/watch?v=OCcWIDzzKSA" target="_blank" rel="noopener noreferrer">Demo Video (YouTube)</a>
+          <a href="https://github.com/xinahwoo/long-tail-token-agent#risk-scoring" target="_blank" rel="noopener noreferrer">Scoring Rules (README)</a>
+        </div>
+      </div>
+      <p class="footer-note">
+        Disclaimer: Risk due-diligence screen only — not financial advice and not a buy/sell recommendation. Static overview page with no live API calls or keys; sample metrics shown above are illustrative fixture data.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
