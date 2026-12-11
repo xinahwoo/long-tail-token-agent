@@ -14,6 +14,17 @@ that cannot be verified is listed explicitly instead of guessed.
 **This is a risk due-diligence tool, not financial advice. It never gives
 buy/sell recommendations, holds no keys, and signs no transactions.**
 
+
+## Screenshots
+
+![Agent home and mint input](docs/assets/demo-home.png)
+
+![BONK live report with market, liquidity and on-chain authority checks](docs/assets/demo-bonk-report.png)
+
+![Sample Critical risk report with evidence-linked red flags](docs/assets/demo-sample-critical.png)
+
+Market and DEX data attribution: **Powered by [CoinGecko API](https://www.coingecko.com/en/api)**. Degraded-mode DEX data is provided by GeckoTerminal, CoinGecko's DEX aggregator.
+
 ## How CoinGecko data is used (core integration)
 
 Environment variables are resolved in order (keys are read from the environment only — never hard-coded, logged, or returned to the browser):
